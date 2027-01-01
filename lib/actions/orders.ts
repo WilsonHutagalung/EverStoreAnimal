@@ -1,12 +1,20 @@
 "use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getDemoState } from "@/lib/data/demo-store";
 import { getCurrentUserProfile } from "@/lib/data/repository";
 import type { OrderStatus, ShippingZone } from "@/lib/types";
+
+async function getServiceClient() {
+  const { createClient } = await import("@supabase/supabase-js");
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  );
+}
 
 export interface ActionResult {
   ok: boolean;
@@ -135,7 +143,7 @@ export async function lockSnakeAction(
     return { ok: false, error: "Silakan login terlebih dahulu untuk membuat pesanan." };
   }
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = await getServiceClient();
   if (!supabase) return { ok: false, error: "Koneksi Supabase belum tersedia." };
 
   let firstOrderId: string | undefined;
@@ -248,7 +256,7 @@ export async function submitPaymentProofAction(
     };
   }
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = await getServiceClient();
   if (!supabase) return { ok: false, error: "Koneksi Supabase belum tersedia." };
 
   const match = parsed.data.proofDataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
@@ -355,7 +363,7 @@ export async function reviewPaymentAction(formData: FormData): Promise<ActionRes
     };
   }
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = await getServiceClient();
   if (!supabase) return { ok: false, error: "Koneksi Supabase belum tersedia." };
 
   const { error } = await supabase.rpc("review_payment", {
@@ -420,7 +428,7 @@ export async function updateOrderShippingAction(formData: FormData): Promise<Act
     return { ok: true, message: "Status pesanan diperbarui." };
   }
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = await getServiceClient();
   if (!supabase) return { ok: false, error: "Koneksi Supabase belum tersedia." };
 
   const { error } = await supabase

@@ -75,7 +75,7 @@ export function SnakeGallery({
     <div className="space-y-3">
       {/* Slider utama */}
       <div className="relative overflow-hidden rounded-2xl border border-ink/12 bg-paper p-2 sm:p-3">
-        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-paper-dark">
+        <div className={`relative w-full overflow-hidden rounded-xl bg-paper-dark ${isVideo ? "aspect-[3/4] max-w-[75%] mx-auto" : "aspect-[4/3]"}`}>
           {tiktokId ? (
             <iframe
               key={tiktokId}

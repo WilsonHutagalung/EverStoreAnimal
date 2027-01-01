@@ -104,8 +104,14 @@ export function LoginForm({
             <button
               type="submit"
               disabled={loginPending}
-              className="w-full rounded-xl bg-moss py-3 text-sm font-semibold text-cream hover:bg-moss-dark disabled:opacity-60 transition-colors"
+              className="w-full rounded-xl bg-moss py-3 text-sm font-semibold text-cream hover:bg-moss-dark disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
             >
+              {loginPending && (
+                <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                </svg>
+              )}
               {loginPending ? "Memproses..." : "Login"}
             </button>
           </form>
@@ -182,8 +188,14 @@ export function LoginForm({
             <button
               type="submit"
               disabled={registerPending}
-              className="w-full rounded-xl bg-moss py-3 text-sm font-semibold text-cream hover:bg-moss-dark disabled:opacity-60 transition-colors"
+              className="w-full rounded-xl bg-moss py-3 text-sm font-semibold text-cream hover:bg-moss-dark disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
             >
+              {registerPending && (
+                <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                </svg>
+              )}
               {registerPending ? "Mendaftarkan..." : "Buat Akun Pembeli"}
             </button>
           </form>

@@ -5,9 +5,12 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   allowedDevOrigins: ["192.168.56.1", "localhost", "127.0.0.1"],
   images: {
-    // Disarankan untuk deployment Cloudflare Workers via OpenNext
-    // karena optimizer bawaan Next.js tidak aktif tanpa Image Binding.
     unoptimized: true,
+  },
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "10mb",
+    },
   },
   turbopack: {
     rules: {

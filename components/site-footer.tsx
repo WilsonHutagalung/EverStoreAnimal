@@ -46,11 +46,6 @@ export function SiteFooter() {
                   Lacak Pesanan (Akun)
                 </Link>
               </li>
-              <li>
-                <Link href="/admin" className="hover:text-moss transition-colors">
-                  Panel Admin
-                </Link>
-              </li>
             </ul>
           </div>
 

@@ -864,7 +864,7 @@ export function AdminDashboard({
                         name="price"
                         type="number"
                         min={1000}
-                        step={50000}
+                        step={1000}
                         defaultValue={editingSnake?.price ?? 2500000}
                         required
                         className="w-full rounded-xl border border-ink/15 bg-cream px-3 py-2.5 text-sm text-ink focus:border-moss focus:outline-none"

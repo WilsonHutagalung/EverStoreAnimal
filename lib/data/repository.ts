@@ -6,6 +6,7 @@ import type { Order, Payment, PaymentMethod, Profile, Review, Snake, SnakeFilter
 
 export const DEMO_SESSION_COOKIE = "everstoreanimal_demo_uid";
 export const AUTH_SESSION_COOKIE = "everstoreanimal_uid";
+export const REFRESH_TOKEN_COOKIE = "everstoreanimal_rt";
 
 async function getServiceClient() {
   const { createClient } = await import("@supabase/supabase-js");
@@ -116,14 +117,43 @@ export async function getCurrentUserProfile(): Promise<Profile | null> {
   }
 
   const cookieStore = await cookies();
-  const uid = cookieStore.get(AUTH_SESSION_COOKIE)?.value;
-  if (!uid) return null;
+  const accessToken = cookieStore.get(AUTH_SESSION_COOKIE)?.value;
+  if (!accessToken) return null;
 
+  // Verifikasi JWT
+  const { verifyToken } = await import("@/lib/auth/jwt");
+  const payload = await verifyToken(accessToken);
+
+  // Kalau access token expired, coba refresh
+  if (!payload) {
+    const { refreshAccessToken } = await import("@/lib/actions/auth");
+    const refreshed = await refreshAccessToken();
+    if (!refreshed) return null;
+
+    // Baca access token baru
+    const newCookieStore = await cookies();
+    const newAccessToken = newCookieStore.get(AUTH_SESSION_COOKIE)?.value;
+    if (!newAccessToken) return null;
+
+    const newPayload = await verifyToken(newAccessToken);
+    if (!newPayload) return null;
+
+    return {
+      id: newPayload.sub,
+      email: newPayload.email,
+      full_name: "",
+      phone: "",
+      role: newPayload.role as "buyer" | "admin",
+      created_at: "",
+    };
+  }
+
+  // Ambil data profil lengkap dari database
   const client = await getServiceClient();
   const { data: profile } = await client
     .from("profiles")
     .select("id, email, full_name, phone, role, created_at")
-    .eq("id", uid)
+    .eq("id", payload.sub)
     .maybeSingle();
 
   if (!profile) return null;

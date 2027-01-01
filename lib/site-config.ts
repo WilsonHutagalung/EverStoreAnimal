@@ -9,7 +9,7 @@ export const siteConfig = {
   name: process.env.NEXT_PUBLIC_SITE_NAME || "EverStoreAnimal",
   tagline: "Katalog Reptil & Satwa Eksotis Ready Stock",
   description:
-    "Katalog stok satwa eksotis dan reptil (Snake, Lizard, Tortoise, Amfibi, Mamalia, Bird, Fish) terdata rapi. Hanya hewan yang sudah ada yang dijual—pembayaran penuh, tanpa DP, tanpa PO.",
+    "Katalog stok satwa eksotis dan reptil (Snake, Lizard, Tortoise, Amfibi, Mamalia, Bird, Fish) terdata rapi. Semua hewan ready stock, siap kirim.",
   editionLabel: "Katalog Edisi 2026",
   location: "Indonesia",
   whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890",

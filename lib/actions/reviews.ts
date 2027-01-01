@@ -3,9 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getDemoState } from "@/lib/data/demo-store";
 import type { Review } from "@/lib/types";
+
+async function getServiceClient() {
+  const { createClient } = await import("@supabase/supabase-js");
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  );
+}
 
 export interface ReviewActionResult {
   ok: boolean;
@@ -66,7 +73,7 @@ export async function submitReviewAction(
     return { ok: true, message: "Terima kasih! Ulasan Anda berhasil ditambahkan." };
   }
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = await getServiceClient();
   if (!supabase) return { ok: false, error: "Koneksi database belum tersedia." };
 
   const { error } = await supabase.from("reviews").insert({

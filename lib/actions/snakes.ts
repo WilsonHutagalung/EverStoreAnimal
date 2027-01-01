@@ -3,11 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getDemoState } from "@/lib/data/demo-store";
 import { getCurrentUserProfile } from "@/lib/data/repository";
 import { slugify } from "@/lib/format";
 import { SPECIES_CATEGORIES, type FeedingLog, type SnakeStatus } from "@/lib/types";
+
+async function getServiceClient() {
+  const { createClient } = await import("@supabase/supabase-js");
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  );
+}
 
 export interface SnakeActionResult {
   ok: boolean;
@@ -270,7 +277,7 @@ export async function upsertSnakeAction(
     return { ok: true, message: `Spesimen ${parsed.data.collection_no.toUpperCase()} ditambahkan ke katalog.` };
   }
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = await getServiceClient();
   if (!supabase) return { ok: false, error: "Koneksi Supabase belum tersedia." };
 
   const payload = {
@@ -293,10 +300,69 @@ export async function upsertSnakeAction(
   if (snakeId) {
     const { error } = await supabase.from("snakes").update(payload).eq("id", snakeId);
     if (error) return { ok: false, error: error.message };
+
+    // Hapus semua foto/video lama yang berupa URL eksternal (bukan storage)
+    await supabase
+      .from("snake_photos")
+      .delete()
+      .eq("snake_id", snakeId)
+      .like("url", "http%");
   } else {
     const { data, error } = await supabase.from("snakes").insert(payload).select("id").single();
     if (error || !data) return { ok: false, error: error?.message ?? "Gagal menambah ular." };
     snakeId = String(data.id);
+  }
+
+  // Insert video URL baru jika ada
+  console.log("videoUrl:", parsed.data.videoUrl);
+  if (parsed.data.videoUrl?.trim()) {
+    const { data: existingPhotos } = await supabase
+      .from("snake_photos")
+      .select("sort_order")
+      .eq("snake_id", snakeId)
+      .order("sort_order", { ascending: false })
+      .limit(1);
+    const nextOrder = existingPhotos?.[0]?.sort_order != null
+      ? existingPhotos[0].sort_order + 1
+      : 0;
+    await supabase.from("snake_photos").insert({
+      snake_id: snakeId,
+      url: parsed.data.videoUrl.trim(),
+      caption: "Video",
+      sort_order: nextOrder,
+    });
+  }
+
+  // Upload file video langsung jika ada
+  if (parsed.data.videoDataUrl?.trim()) {
+    const match = parsed.data.videoDataUrl.match(/^data:(video\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+    if (match) {
+      const mimeType = match[1];
+      const ext = mimeType.includes("webm") ? "webm" : mimeType.includes("quicktime") ? "mov" : "mp4";
+      const filePath = `${snakeId}/video-${Date.now()}.${ext}`;
+      const buffer = Buffer.from(match[2], "base64");
+      const { error: uploadErr } = await supabase.storage
+        .from("snake-photos")
+        .upload(filePath, buffer, { contentType: mimeType, upsert: true });
+      if (!uploadErr) {
+        const { data: pub } = supabase.storage.from("snake-photos").getPublicUrl(filePath);
+        const { data: existingPhotos } = await supabase
+          .from("snake_photos")
+          .select("sort_order")
+          .eq("snake_id", snakeId)
+          .order("sort_order", { ascending: false })
+          .limit(1);
+        const nextOrder = existingPhotos?.[0]?.sort_order != null
+          ? existingPhotos[0].sort_order + 1
+          : 0;
+        await supabase.from("snake_photos").insert({
+          snake_id: snakeId,
+          url: pub.publicUrl,
+          caption: "Video",
+          sort_order: nextOrder,
+        });
+      }
+    }
   }
 
   if (parsed.data.photoDataUrl?.startsWith("data:image/")) {
@@ -356,7 +422,7 @@ export async function updateSnakeStatusAction(formData: FormData): Promise<Snake
     return { ok: true, message: `Status ${snake.collection_no} diubah ke ${status}.` };
   }
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = await getServiceClient();
   if (!supabase) return { ok: false, error: "Koneksi Supabase belum tersedia." };
 
   const { error } = await supabase
@@ -393,7 +459,7 @@ export async function deleteSnakeAction(formData: FormData): Promise<SnakeAction
     return { ok: true, message: "Spesimen dihapus dari katalog demo." };
   }
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = await getServiceClient();
   if (!supabase) return { ok: false, error: "Koneksi Supabase belum tersedia." };
 
   const { error } = await supabase.from("snakes").delete().eq("id", snakeId);

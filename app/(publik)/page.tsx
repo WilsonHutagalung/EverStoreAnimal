@@ -54,7 +54,7 @@ export default function HomePage() {
     {
       number: "03",
       title: "Bayar Penuh & Unggah",
-      desc: "Transfer lunas (tanpa DP & PO) sesuai ongkir Jawa (TIKI) atau Luar Jawa, lalu unggah bukti bayar di halaman Akun.",
+      desc: "Transfer lunas sesuai ongkir Jawa atau Luar Jawa, lalu unggah bukti bayar di halaman Akun.",
       icon: Upload,
     },
     {
@@ -76,7 +76,7 @@ export default function HomePage() {
 
           <p className="text-sm sm:text-base leading-relaxed text-ink-muted max-w-xl">
             Hanya hewan ready stock yang kami tampilkan — mulai dari Snake, Lizard, Tortoise,
-            Torto, Amfibi, Mamalia, Bird, hingga Fish. Pembayaran penuh, tanpa DP, tanpa PO.
+            Torto, Amfibi, Mamalia, Bird, hingga Fish. Semua hewan ready stock, siap kirim.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 pt-1">

@@ -17,7 +17,7 @@ const faqs = [
   },
   {
     q: "Apakah melayani DP (uang muka) atau PO (pre-order)?",
-    a: "Tidak. Kami hanya menjual hewan yang sudah ready stock dengan pembayaran penuh (lunas), tanpa DP dan tanpa PO.",
+    a: "Tidak. Kami hanya menjual hewan yang sudah ready stock. Pembelian dilakukan dengan pembayaran lunas dan hewan langsung disiapkan untuk pengiriman.",
   },
   {
     q: "Bagaimana cara memesan di website?",
@@ -29,7 +29,7 @@ const faqs = [
   },
   {
     q: "Bagaimana ketentuan ongkos kirim?",
-    a: "Untuk pengiriman di Pulau Jawa mengikuti tarif resmi TIKI. Untuk pengiriman di Luar Pulau Jawa tersedia tarif 1 kg (Rp 160.000) dan 2 kg (Rp 200.000).",
+    a: "Untuk pengiriman di Pulau Jawa mengikuti tarif ekspedisi satwa. Untuk pengiriman di Luar Pulau Jawa tersedia tarif 1 kg (Rp 160.000) dan 2 kg (Rp 200.000).",
   },
   {
     q: "Apa yang terjadi jika bukti transfer ditolak admin?",
