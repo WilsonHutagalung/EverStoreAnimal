@@ -26,19 +26,3 @@ Buka `http://localhost:3000`. Pada halaman **Masuk**, tersedia tombol akses cepa
 3. Daftar akun pemilik toko melalui halaman `/login`, lalu ubah role di tabel `public.profiles` menjadi `admin`.
 4. Aktifkan ekstensi `pg_cron` dan buka komentar jadwal `release_expired_locks()` di akhir migrasi SQL agar kunci 24 jam tanpa bukti otomatis dilepas tiap 5 menit.
 
-## Deploy ke Cloudflare Workers (OpenNext)
-
-```bash
-npm install -D @opennextjs/cloudflare wrangler
-```
-
-Sesuaikan `open-next.config.ts` dan `wrangler.jsonc`, lalu uji build sejak awal (mengingat dukungan `proxy.ts` di Cloudflare masih eksperimental):
-
-```bash
-npx @opennextjs/cloudflare build
-npx wrangler deploy
-```
-
-## Hal yang Perlu Diputuskan (PRD Bagian 10)
-
-Ubah nama toko, nomor WhatsApp, rekening bank, area kirim, garansi, dan kebijakan legalitas di satu file: `lib/site-config.ts`.
