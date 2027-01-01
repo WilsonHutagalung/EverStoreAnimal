@@ -17,7 +17,7 @@ export function SiteFooter() {
             <BrandMark />
             <p className="text-sm leading-relaxed text-ink-muted max-w-sm">
               Katalog satwa eksotis dan reptil ready stock (Snake, Lizard, Tortoise, Amfibi,
-              Mamalia, Bird, Fish) dengan transaksi transparan, tanpa DP dan tanpa PO.
+              Mamalia, Bird, Fish) dengan transaksi transparan dan hewan siap kirim.
             </p>
           </div>
 
@@ -46,6 +46,11 @@ export function SiteFooter() {
                   Lacak Pesanan (Akun)
                 </Link>
               </li>
+              <li>
+                <Link href="/tentang" className="hover:text-moss transition-colors">
+                  Tentang Kami
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -72,7 +77,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-ink/10 pt-6 text-xs text-ink-soft">
-          <p>© 2026 {siteConfig.name}</p>
+          <p>© 2024–2027 {siteConfig.name}</p>
         </div>
       </div>
     </footer>

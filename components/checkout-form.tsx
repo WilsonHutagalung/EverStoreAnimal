@@ -645,13 +645,13 @@ export function CheckoutForm({
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-ink-muted">Pembayaran</dt>
-                <dd className="font-medium text-moss">Lunas (Tanpa DP & PO)</dd>
+                <dd className="font-medium text-moss">Pembayaran Lunas</dd>
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-ink-muted">Ongkir (1 resi)</dt>
                 <dd className="font-medium text-ink">
                   {shippingZone === "jawa"
-                    ? "Ikut tarif TIKI"
+                    ? "Sesuai tarif ekspedisi"
                     : formatRupiah(shippingCost)}
                 </dd>
               </div>

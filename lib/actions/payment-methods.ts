@@ -6,6 +6,14 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getDemoState } from "@/lib/data/demo-store";
 import { getCurrentUserProfile } from "@/lib/data/repository";
 
+async function getServiceClient() {
+  const { createClient } = await import("@supabase/supabase-js");
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  );
+}
+
 export interface PaymentMethodActionResult {
   ok: boolean;
   error?: string;
@@ -68,7 +76,33 @@ export async function upsertPaymentMethodAction(
     return { ok: true, message: `${parsed.data.name.trim()} berhasil ditambahkan.` };
   }
 
-  return { ok: false, error: "Tambahkan tabel payment_methods di Supabase terlebih dahulu." };
+  const client = await getServiceClient();
+  if (parsed.data.id) {
+    const { error } = await client
+      .from("payment_methods")
+      .update({
+        name: parsed.data.name.trim(),
+        account_number: parsed.data.account_number.trim(),
+        account_name: parsed.data.account_name.trim(),
+        is_active: Boolean(parsed.data.is_active),
+      })
+      .eq("id", parsed.data.id);
+    if (error) return { ok: false, error: error.message };
+    revalidatePath("/admin");
+    revalidatePath("/akun");
+    return { ok: true, message: `${parsed.data.name.trim()} berhasil diperbarui.` };
+  }
+
+  const { error } = await client.from("payment_methods").insert({
+    name: parsed.data.name.trim(),
+    account_number: parsed.data.account_number.trim(),
+    account_name: parsed.data.account_name.trim(),
+    is_active: parsed.data.is_active ?? true,
+  });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/admin");
+  revalidatePath("/akun");
+  return { ok: true, message: `${parsed.data.name.trim()} berhasil ditambahkan.` };
 }
 
 export async function togglePaymentMethodAction(
@@ -91,7 +125,26 @@ export async function togglePaymentMethodAction(
       message: `${target.name} ${target.is_active ? "diaktifkan" : "dinonaktifkan"}.`,
     };
   }
-  return { ok: false, error: "Belum dikonfigurasi." };
+  const client = await getServiceClient();
+  const { data: existing, error: fetchErr } = await client
+    .from("payment_methods")
+    .select("is_active, name")
+    .eq("id", id)
+    .maybeSingle();
+  if (fetchErr || !existing) return { ok: false, error: "Metode pembayaran tidak ditemukan." };
+
+  const newState = !existing.is_active;
+  const { error } = await client
+    .from("payment_methods")
+    .update({ is_active: newState })
+    .eq("id", id);
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/admin");
+  revalidatePath("/akun");
+  return {
+    ok: true,
+    message: `${existing.name} ${newState ? "diaktifkan" : "dinonaktifkan"}.`,
+  };
 }
 
 export async function deletePaymentMethodAction(
@@ -109,5 +162,10 @@ export async function deletePaymentMethodAction(
     revalidatePath("/akun");
     return { ok: true, message: "Metode pembayaran dihapus." };
   }
-  return { ok: false, error: "Belum dikonfigurasi." };
+  const client = await getServiceClient();
+  const { error } = await client.from("payment_methods").delete().eq("id", id);
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/admin");
+  revalidatePath("/akun");
+  return { ok: true, message: "Metode pembayaran dihapus." };
 }

@@ -18,6 +18,7 @@ const navLinks = [
   { href: "/", label: "Beranda" },
   { href: "/katalog", label: "Katalog" },
   { href: "/panduan", label: "FAQ" },
+  { href: "/tentang", label: "Tentang" },
 ];
 
 export function SiteHeaderClient({ user }: SiteHeaderClientProps) {

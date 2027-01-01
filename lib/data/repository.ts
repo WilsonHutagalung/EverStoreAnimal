@@ -355,7 +355,19 @@ export async function listPaymentMethods(onlyActive = false): Promise<PaymentMet
     return [...list];
   }
 
-  return [];
+  const client = await getServiceClient();
+  const query = client
+    .from("payment_methods")
+    .select("*")
+    .order("created_at", { ascending: true });
+
+  if (onlyActive) {
+    query.eq("is_active", true);
+  }
+
+  const { data, error } = await query;
+  if (error || !data) return [];
+  return data as PaymentMethod[];
 }
 
 export async function listReviews(snakeId?: string): Promise<Review[]> {

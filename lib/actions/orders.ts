@@ -150,6 +150,7 @@ export async function lockSnakeAction(
   for (const snakeId of snakeIds) {
     const { data, error } = await supabase.rpc("lock_snake_and_create_order", {
       p_snake_id: snakeId,
+      p_user_id: user.id,
       p_shipping_name: parsed.data.shippingName,
       p_shipping_phone: parsed.data.shippingPhone,
       p_shipping_address: parsed.data.shippingAddress,
@@ -278,6 +279,7 @@ export async function submitPaymentProofAction(
 
   const { error: rpcError } = await supabase.rpc("submit_payment_proof", {
     p_order_id: parsed.data.orderId,
+    p_user_id: user.id,
     p_proof_path: filePath,
     p_bank_sender: parsed.data.bankSender,
     p_account_name: parsed.data.accountName,
@@ -368,6 +370,7 @@ export async function reviewPaymentAction(formData: FormData): Promise<ActionRes
 
   const { error } = await supabase.rpc("review_payment", {
     p_payment_id: paymentId,
+    p_admin_id: user.id,
     p_decision: decision,
     p_note: note || null,
   });

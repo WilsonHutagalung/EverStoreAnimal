@@ -273,14 +273,10 @@ export async function registerAction(
     return { error: `Gagal membuat akun: ${insertError.message}` };
   }
 
-  // Auto-login setelah registrasi dengan JWT
-  await setAuthCookies({
-    id: userId,
-    email: parsed.data.email.toLowerCase(),
-    role: "buyer",
-  });
-
-  redirect("/akun");
+  // Setelah registrasi berhasil, arahkan ke halaman login dengan pesan sukses
+  return {
+    success: "Akun berhasil dibuat! Silakan login dengan email dan kata sandi Anda.",
+  };
 }
 
 export async function demoLoginAction(role: "buyer" | "admin", nextPath?: string) {
