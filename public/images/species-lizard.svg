@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <rect width="800" height="600" fill="#EAE7DF"/>
+  <circle cx="400" cy="300" r="190" fill="#E6F0EA"/>
+  <path d="M230 330C270 250 350 220 430 245C490 264 535 230 575 205C560 250 535 285 485 305C445 320 400 315 360 335C320 355 285 385 230 395C210 380 210 355 230 330Z" fill="#C86D44" opacity="0.9"/>
+  <path d="M265 340L245 395M340 320L330 375M420 290L435 345M470 275L495 320" stroke="#1B4332" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="268" cy="312" r="9" fill="#18201B"/>
+  <text x="400" y="520" text-anchor="middle" fill="#1B4332" font-family="sans-serif" font-size="22" font-weight="600" letter-spacing="4">LIZARD</text>
+</svg>

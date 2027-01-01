@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <rect width="800" height="600" fill="#EAE7DF"/>
+  <circle cx="400" cy="300" r="190" fill="#E6F0EA"/>
+  <path d="M295 360C295 265 345 215 415 215C465 215 495 245 495 290C495 345 440 390 365 390H260L295 360Z" fill="#1B4332"/>
+  <path d="M475 250L535 268L485 292Z" fill="#C86D44"/>
+  <circle cx="445" cy="255" r="8" fill="#F7F6F2"/>
+  <path d="M350 388V435M395 388V435" stroke="#505C54" stroke-width="8" stroke-linecap="round"/>
+  <text x="400" y="520" text-anchor="middle" fill="#1B4332" font-family="sans-serif" font-size="22" font-weight="600" letter-spacing="4">BIRD</text>
+</svg>

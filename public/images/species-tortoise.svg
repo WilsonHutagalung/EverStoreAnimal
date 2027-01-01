@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <rect width="800" height="600" fill="#EAE7DF"/>
+  <circle cx="400" cy="300" r="190" fill="#E6F0EA"/>
+  <path d="M250 340C250 245 320 200 405 200C490 200 555 250 555 340H250Z" fill="#1B4332"/>
+  <path d="M295 270L340 230L390 265L375 320H305L295 270Z" fill="#C86D44" opacity="0.85"/>
+  <path d="M405 265L455 230L500 270L485 320H415L405 265Z" fill="#C86D44" opacity="0.85"/>
+  <path d="M545 310C580 300 610 315 610 340C610 360 580 365 550 355" fill="#505C54"/>
+  <rect x="275" y="340" width="42" height="52" rx="14" fill="#505C54"/>
+  <rect x="475" y="340" width="42" height="52" rx="14" fill="#505C54"/>
+  <circle cx="585" cy="326" r="5" fill="#FFFFFF"/>
+  <text x="400" y="520" text-anchor="middle" fill="#1B4332" font-family="sans-serif" font-size="22" font-weight="600" letter-spacing="4">TORTOISE</text>
+</svg>
