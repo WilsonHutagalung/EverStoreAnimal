@@ -1,20 +1,26 @@
-// Konfigurasi OpenNext untuk Cloudflare Workers
-// Pasang paket saat siap deploy ke Cloudflare:
-// npm install -D @opennextjs/cloudflare wrangler
-//
-// Setelah terpasang, ganti isi file ini dengan:
-// import { defineCloudflareConfig } from "@opennextjs/cloudflare";
-// export default defineCloudflareConfig({});
-
 const openNextConfig = {
   default: {
     override: {
       wrapper: "cloudflare-node",
       converter: "edge",
       proxyExternalRequest: "fetch",
+      incrementalCache: "dummy",
+      tagCache: "dummy",
+      queue: "direct",
     },
   },
   edgeExternals: ["node:crypto"],
+  middleware: {
+    external: true,
+    override: {
+      wrapper: "cloudflare-edge",
+      converter: "edge",
+      proxyExternalRequest: "fetch",
+      incrementalCache: "dummy",
+      tagCache: "dummy",
+      queue: "direct",
+    },
+  },
 };
 
 export default openNextConfig;
