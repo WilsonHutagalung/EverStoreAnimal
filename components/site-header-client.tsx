@@ -8,6 +8,7 @@ import { BrandMark } from "./brand-mark";
 import { useCart } from "./cart-provider";
 import type { Profile } from "@/lib/types";
 import { logoutAction } from "@/lib/actions/auth";
+import { AdminNotificationBell } from "./admin-notification";
 
 interface SiteHeaderClientProps {
   user: Profile | null;
@@ -80,13 +81,16 @@ export function SiteHeaderClient({ user }: SiteHeaderClientProps) {
           {user ? (
             <>
               {user.role === "admin" && (
-                <Link
-                  href="/admin"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-moss/30 bg-moss-soft px-3.5 py-2 text-xs font-semibold text-moss hover:bg-moss hover:text-cream transition-colors"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  Admin
-                </Link>
+                <>
+                  <Link
+                    href="/admin"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-moss/30 bg-moss-soft px-3.5 py-2 text-xs font-semibold text-moss hover:bg-moss hover:text-cream transition-colors"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    Admin
+                  </Link>
+                  <AdminNotificationBell />
+                </>
               )}
               <Link
                 href="/akun"
@@ -177,14 +181,19 @@ export function SiteHeaderClient({ user }: SiteHeaderClientProps) {
                   Akun & Pesanan ({user.full_name})
                 </Link>
                 {user.role === "admin" && (
-                  <Link
-                    href="/admin"
-                    onClick={() => setOpen(false)}
-                    className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-moss bg-moss-soft"
-                  >
-                    <ShieldCheck className="h-4 w-4" />
-                    Dashboard Admin
-                  </Link>
+                  <>
+                    <Link
+                      href="/admin"
+                      onClick={() => setOpen(false)}
+                      className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-moss bg-moss-soft"
+                    >
+                      <ShieldCheck className="h-4 w-4" />
+                      Dashboard Admin
+                    </Link>
+                    <div className="px-4 py-1">
+                      <AdminNotificationBell />
+                    </div>
+                  </>
                 )}
                 <form action={logoutAction}>
                   <button
