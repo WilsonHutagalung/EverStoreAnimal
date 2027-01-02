@@ -7,7 +7,6 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { LoginForm } from "@/components/login-form";
 import { getCurrentUserProfile } from "@/lib/data/repository";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const metadata: Metadata = {
   title: "Login & Daftar",
@@ -23,7 +22,7 @@ async function LoginContent({
     redirect(params.next && params.next.startsWith("/") ? params.next : user.role === "admin" ? "/admin" : "/akun");
   }
 
-  return <LoginForm demoMode={!isSupabaseConfigured()} nextPath={params.next} />;
+  return <LoginForm nextPath={params.next} />;
 }
 
 export default function LoginPage({

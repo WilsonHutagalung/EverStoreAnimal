@@ -11,10 +11,8 @@ import {
 const emptyState: AuthActionState = {};
 
 export function LoginForm({
-  demoMode,
   nextPath,
 }: {
-  demoMode: boolean;
   nextPath?: string;
 }) {
   const [tab, setTab] = useState<"login" | "register">("login");
