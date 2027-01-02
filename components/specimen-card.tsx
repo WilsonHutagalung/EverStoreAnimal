@@ -32,13 +32,8 @@ export function SpecimenCard({ snake }: SpecimenCardProps) {
           loading="lazy"
         />
 
-        {/* Nomor koleksi bergaya label arsip */}
-        <span className="absolute top-2 sm:top-3 left-2 sm:left-3 rounded-full bg-cream/95 px-0.5 sm:px-2 py-0.5 sm:py-1 text-[8px] sm:text-xs font-semibold tracking-[0.08em] text-ink border border-ink/15 backdrop-blur-xs">
-          {snake.collection_no}
-        </span>
-
         {/* Status badge */}
-        <div className="absolute top-2 sm:top-3 right-2 sm:right-3">
+        <div className="absolute top-1 sm:top-3 right-2 sm:right-3">
           <SnakeStatusBadge status={snake.status} className="bg-opacity-95 backdrop-blur-xs" />
         </div>
 
