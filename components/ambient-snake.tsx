@@ -2,26 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-interface Segment {
-  x: number;
-  y: number;
-  angle: number;
-}
-
-const SEGMENT_COUNT = 70;
-const SEGMENT_SPACING = 6.2;
-
-function getSegmentRadius(index: number, scale: number): number {
-  const t = index / (SEGMENT_COUNT - 1);
-  if (t < 0.08) {
-    return (7.5 + (t / 0.08) * 3.5) * scale;
-  }
-  if (t < 0.45) {
-    return (11 + Math.sin(((t - 0.08) / 0.37) * Math.PI * 0.5) * 2.5) * scale;
-  }
-  return Math.max(2.5, 13.5 * Math.pow(1 - (t - 0.45) / 0.55, 0.85) * scale);
-}
-
 export function AmbientSnake() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [enabled, setEnabled] = useState(true);
@@ -34,237 +14,394 @@ export function AmbientSnake() {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+    const c2d = ctx;
 
-    let width = window.innerWidth;
-    let height = window.innerHeight;
+    const morph = {
+      base: "#A78B97",
+      belly: "#F4ECDC",
+      halo: "#F8EED6",
+      pattern: "#ECC564",
+      patternCore: "#F6DF96",
+      highlight: "rgba(255, 253, 246, 0.52)",
+      scaleLight: "rgba(255, 250, 238, 0.16)",
+      scaleDark: "rgba(68, 46, 56, 0.14)",
+      shadowEdge: "rgba(68, 48, 58, 0.38)",
+      headBase: "#ECC96C",
+      headWarm: "#F5DC94",
+      eyeStripe: "#8B6D7A",
+      snout: "#F4DCB0",
+    };
+
+    const routes = [
+      { p0: [-0.22, 0.44], p1: [0.22, 0.14], p2: [0.74, 0.84], p3: [1.22, 0.46], amp: 33, waves: 3.6 },
+      { p0: [1.22, 0.32], p1: [0.76, 0.12], p2: [0.26, 0.86], p3: [-0.22, 0.62], amp: 35, waves: 3.5 },
+      { p0: [-0.20, 0.78], p1: [0.28, 0.88], p2: [0.70, 0.16], p3: [1.20, 0.30], amp: 31, waves: 3.7 },
+    ];
+
+    let w = canvas.clientWidth || 860;
+    let h = canvas.clientHeight || 480;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const resize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      w = canvas.clientWidth || 860;
+      h = canvas.clientHeight || 480;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
     window.addEventListener("resize", resize);
 
-    // Initialize segments along the lower area
-    const startX = width * 0.15;
-    const startY = height * 0.82;
-    const segments: Segment[] = Array.from({ length: SEGMENT_COUNT }, (_, i) => ({
-      x: startX - i * SEGMENT_SPACING,
-      y: startY,
-      angle: 0,
-    }));
+    function cubicPt(r: typeof routes[0], u: number) {
+      const inv = 1 - u, inv2 = inv * inv, u2 = u * u;
+      const b0 = inv2 * inv, b1 = 3 * inv2 * u, b2 = 3 * inv * u2, b3 = u2 * u;
+      const x = (b0 * r.p0[0] + b1 * r.p1[0] + b2 * r.p2[0] + b3 * r.p3[0]) * w;
+      const y = (b0 * r.p0[1] + b1 * r.p1[1] + b2 * r.p2[1] + b3 * r.p3[1]) * h;
+      const d0 = -3 * inv2, d1 = 3 * inv2 - 6 * inv * u, d2 = 6 * inv * u - 3 * u2, d3 = 3 * u2;
+      const tx = (d0 * r.p0[0] + d1 * r.p1[0] + d2 * r.p2[0] + d3 * r.p3[0]) * w;
+      const ty = (d0 * r.p0[1] + d1 * r.p1[1] + d2 * r.p2[1] + d3 * r.p3[1]) * h;
+      const len = Math.hypot(tx, ty) || 1;
+      return { x, y, nx: -ty / len, ny: tx / len };
+    }
 
-    const pointer = { x: startX + 200, y: startY, active: false, lastMove: 0 };
-    const onPointerMove = (e: PointerEvent) => {
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
-      pointer.active = true;
-      pointer.lastMove = performance.now();
-    };
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    function bodyRadius(t: number, scale: number) {
+      let r: number;
+      if (t <= 0.45) {
+        const u = t / 0.45;
+        r = 1.3 + 16.2 * Math.pow(Math.sin(u * Math.PI * 0.5), 0.78);
+      } else if (t <= 0.62) {
+        r = 17.5;
+      } else {
+        const s = (t - 0.62) / 0.38;
+        r = 17.5 - 8.0 * (0.5 - 0.5 * Math.cos(s * Math.PI));
+      }
+      return r * scale;
+    }
 
-    let rafId = 0;
-    let headAngle = 0;
-    let time = 0;
+    function traceSmoothBody(
+      leftPts: { x: number; y: number }[],
+      rightPts: { x: number; y: number }[],
+      spine: { x: number; y: number; r: number; ang: number }[]
+    ) {
+      const n = leftPts.length - 1;
+      const tailTx = Math.cos(spine[0].ang);
+      const tailTy = Math.sin(spine[0].ang);
+      const tailTipX = spine[0].x - tailTx * spine[0].r * 1.4;
+      const tailTipY = spine[0].y - tailTy * spine[0].r * 1.4;
 
-    const drawFrame = (now: number) => {
-      time += 0.016;
-      const idle = now - pointer.lastMove > 3500;
+      c2d.beginPath();
+      c2d.moveTo(leftPts[0].x, leftPts[0].y);
+      for (let i = 1; i < n; i++) {
+        c2d.quadraticCurveTo(leftPts[i].x, leftPts[i].y, (leftPts[i].x + leftPts[i + 1].x) * 0.5, (leftPts[i].y + leftPts[i + 1].y) * 0.5);
+      }
+      c2d.lineTo(leftPts[n].x, leftPts[n].y);
+      c2d.lineTo(rightPts[n].x, rightPts[n].y);
+      for (let j = n - 1; j > 0; j--) {
+        c2d.quadraticCurveTo(rightPts[j].x, rightPts[j].y, (rightPts[j].x + rightPts[j - 1].x) * 0.5, (rightPts[j].y + rightPts[j - 1].y) * 0.5);
+      }
+      c2d.quadraticCurveTo(tailTipX, tailTipY, leftPts[0].x, leftPts[0].y);
+      c2d.closePath();
+    }
 
-      // Autonomous smooth roaming target along the lower half
-      const autoX = width * 0.5 + Math.cos(time * 0.27) * width * 0.36;
-      const autoY =
-        height * 0.78 + Math.sin(time * 0.54) * Math.min(110, height * 0.13);
+    function drawBananaPython(progress: number, route: typeof routes[0], timeMs: number, scale: number) {
+      const ptsCount = 110;
+      const bodySpan = 0.48;
+      const timeSec = timeMs * 0.001;
+      const spine: { x: number; y: number; r: number; ang: number; nx: number; ny: number }[] = [];
 
-      const targetX = !idle && pointer.active ? pointer.x : autoX;
-      const targetY = !idle && pointer.active ? pointer.y : autoY;
-
-      const head = segments[0];
-      const dx = targetX - head.x;
-      const dy = targetY - head.y;
-      const dist = Math.hypot(dx, dy);
-
-      const desiredAngle = Math.atan2(dy, dx);
-      let diff = desiredAngle - headAngle;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-
-      // Smooth serpentine steering without spinning/overshooting near target
-      const isClose = !idle && pointer.active && dist < 85;
-      const maxTurn = 0.055;
-      const turnStep = isClose
-        ? Math.sin(time * 2.2) * 0.008
-        : Math.max(-maxTurn, Math.min(maxTurn, diff * 0.04));
-      const slither = isClose ? 0 : Math.sin(time * 3.8) * 0.018;
-      headAngle += turnStep + slither;
-
-      // Gently cruise and slow down smoothly when arriving near the cursor
-      const speed = isClose
-        ? Math.max(0.35, (dist / 85) * 1.15)
-        : Math.min(1.85, 1.05 + dist * 0.0018);
-
-      head.x += Math.cos(headAngle) * speed;
-      head.y += Math.sin(headAngle) * speed;
-
-      // Softly steer back inside viewport edges
-      const margin = 48;
-      if (head.x < margin) headAngle += 0.03;
-      if (head.x > width - margin) headAngle += 0.03;
-      if (head.y < margin) headAngle += 0.03;
-      if (head.y > height - margin) headAngle += 0.03;
-
-      head.angle = headAngle;
-
-      // Follow-the-leader inverse kinematics
-      for (let i = 1; i < SEGMENT_COUNT; i++) {
-        const prev = segments[i - 1];
-        const curr = segments[i];
-        const sx = prev.x - curr.x;
-        const sy = prev.y - curr.y;
-        const ang = Math.atan2(sy, sx);
-        curr.angle = ang;
-        curr.x = prev.x - Math.cos(ang) * SEGMENT_SPACING;
-        curr.y = prev.y - Math.sin(ang) * SEGMENT_SPACING;
+      for (let i = 0; i <= ptsCount; i++) {
+        const t = i / ptsCount;
+        const u = progress - (1 - t) * bodySpan;
+        const c = cubicPt(route, u);
+        const env = 0.28 + 0.72 * Math.sin(t * Math.PI);
+        const phase = u * Math.PI * 2 * route.waves - timeSec * 1.1;
+        const wave = (Math.sin(phase) + 0.14 * Math.sin(phase * 2 + 0.6)) * route.amp * env * scale;
+        spine.push({ x: c.x + c.nx * wave, y: c.y + c.ny * wave, r: bodyRadius(t, scale), ang: 0, nx: 0, ny: 0 });
       }
 
-      ctx.clearRect(0, 0, width, height);
+      const leftPts: { x: number; y: number }[] = [];
+      const rightPts: { x: number; y: number }[] = [];
 
-      // Scale lebih kecil di mobile
-      const scale = width < 640 ? 0.55 : 1;
-
-      // Subtle grounded drop shadow
-      ctx.save();
-      ctx.globalAlpha = 0.16;
-      ctx.fillStyle = "#18201B";
-      for (let i = SEGMENT_COUNT - 1; i >= 0; i--) {
-        const s = segments[i];
-        const r = getSegmentRadius(i, scale);
-        ctx.beginPath();
-        ctx.ellipse(s.x + 2, s.y + 6, r * 1.05, r * 0.82, s.angle, 0, Math.PI * 2);
-        ctx.fill();
+      for (let p = 0; p < spine.length; p++) {
+        const prev = spine[Math.max(0, p - 1)];
+        const next = spine[Math.min(spine.length - 1, p + 1)];
+        const dx = next.x - prev.x, dy = next.y - prev.y;
+        const dlen = Math.hypot(dx, dy) || 1;
+        const nx = -dy / dlen, ny = dx / dlen;
+        spine[p].ang = Math.atan2(dy, dx);
+        spine[p].nx = nx;
+        spine[p].ny = ny;
+        leftPts.push({ x: spine[p].x + nx * spine[p].r, y: spine[p].y + ny * spine[p].r });
+        rightPts.push({ x: spine[p].x - nx * spine[p].r, y: spine[p].y - ny * spine[p].r });
       }
-      ctx.restore();
 
-      // Body segments drawn tail -> head for natural scale overlap
-      for (let i = SEGMENT_COUNT - 1; i >= 1; i--) {
-        const s = segments[i];
-        const r = getSegmentRadius(i, scale);
+      // Ambient soft drop shadow
+      c2d.save();
+      c2d.shadowColor = "rgba(23, 28, 35, 0.16)";
+      c2d.shadowBlur = 24;
+      c2d.shadowOffsetX = 3;
+      c2d.shadowOffsetY = 12;
+      traceSmoothBody(leftPts, rightPts, spine);
+      c2d.fillStyle = morph.base;
+      c2d.fill();
+      c2d.restore();
 
-        // Ball Python base coloration: deep espresso-brown dorsal, warm amber-gold sides
-        const patternWave = Math.sin(i * 0.62);
-        const isBlotch = patternWave > 0.12 && i < SEGMENT_COUNT - 3;
+      // Tight contact shadow
+      c2d.save();
+      c2d.shadowColor = "rgba(23, 28, 35, 0.24)";
+      c2d.shadowBlur = 7;
+      c2d.shadowOffsetX = 1;
+      c2d.shadowOffsetY = 3;
+      traceSmoothBody(leftPts, rightPts, spine);
+      c2d.fillStyle = morph.base;
+      c2d.fill();
+      c2d.restore();
 
-        ctx.save();
-        ctx.translate(s.x, s.y);
-        ctx.rotate(s.angle);
+      // Clipped body interior
+      c2d.save();
+      traceSmoothBody(leftPts, rightPts, spine);
+      c2d.clip();
 
-        // Cylindrical lighting gradient across body width
-        const grad = ctx.createLinearGradient(0, -r, 0, r);
-        grad.addColorStop(0, isBlotch ? "#B88A4C" : "#3E2C1E");
-        grad.addColorStop(0.32, isBlotch ? "#D9B273" : "#2B1E14");
-        grad.addColorStop(0.68, isBlotch ? "#C99A57" : "#3A281A");
-        grad.addColorStop(1, "#EDE1C8"); // creamy ventral belly hint
+      c2d.fillStyle = morph.base;
+      c2d.fillRect(0, 0, w, h);
 
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, r * 1.28, r, 0, 0, Math.PI * 2);
-        ctx.fill();
+      // Bands
+      for (let k = 5; k < spine.length - 4; k += 6) {
+        const sk = spine[k];
+        const bandW = sk.r * 0.72;
+        c2d.save();
+        c2d.translate(sk.x, sk.y);
+        c2d.rotate(sk.ang);
 
-        // Alien-head dark spot inside golden blotches
-        if (isBlotch && i % 3 === 0) {
-          ctx.fillStyle = "rgba(43, 30, 20, 0.72)";
-          ctx.beginPath();
-          ctx.ellipse(0, r * 0.42, r * 0.32, r * 0.2, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.beginPath();
-          ctx.ellipse(0, -r * 0.42, r * 0.32, r * 0.2, 0, 0, Math.PI * 2);
-          ctx.fill();
+        c2d.fillStyle = morph.halo;
+        c2d.beginPath();
+        (ctx as any).roundRect(-bandW * 0.65, -sk.r * 1.25, bandW * 1.3, sk.r * 2.5, bandW * 0.45);
+        c2d.fill();
+
+        c2d.fillStyle = morph.pattern;
+        c2d.beginPath();
+        (ctx as any).roundRect(-bandW * 0.50, -sk.r * 1.25, bandW, sk.r * 2.5, bandW * 0.36);
+        c2d.fill();
+
+        c2d.fillStyle = morph.patternCore;
+        c2d.beginPath();
+        (ctx as any).roundRect(-bandW * 0.26, -sk.r * 0.85, bandW * 0.52, sk.r * 1.7, bandW * 0.22);
+        c2d.fill();
+
+        c2d.restore();
+      }
+
+      // Scale texture
+      for (let sc = 4; sc < spine.length - 4; sc += 2) {
+        const sp = spine[sc];
+        const rowOffset = (sc % 4 === 0) ? 0.5 : 0;
+        c2d.save();
+        c2d.translate(sp.x, sp.y);
+        c2d.rotate(sp.ang);
+        for (let lat = -2; lat <= 2; lat++) {
+          const ly = (lat + rowOffset * 0.45) * sp.r * 0.34;
+          if (Math.abs(ly) > sp.r * 0.85) continue;
+          c2d.beginPath();
+          c2d.ellipse(0, ly, sp.r * 0.18, sp.r * 0.14, 0, -Math.PI * 0.45, Math.PI * 0.45);
+          c2d.strokeStyle = morph.scaleLight;
+          c2d.lineWidth = 0.9;
+          c2d.stroke();
+
+          c2d.beginPath();
+          c2d.ellipse(0.8, ly + 0.8, sp.r * 0.18, sp.r * 0.14, 0, -Math.PI * 0.45, Math.PI * 0.45);
+          c2d.strokeStyle = morph.scaleDark;
+          c2d.lineWidth = 0.8;
+          c2d.stroke();
         }
-
-        // Subtle dorsal scale specular ridge
-        ctx.strokeStyle = "rgba(255, 240, 210, 0.16)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.85, -Math.PI * 0.35, Math.PI * 0.35);
-        ctx.stroke();
-
-        ctx.restore();
+        c2d.restore();
       }
 
-      // Draw head + flickering forked tongue
-      ctx.save();
-      ctx.translate(head.x, head.y);
-      ctx.rotate(head.angle);
-      ctx.scale(scale, scale);
+      // Ventral shadow
+      c2d.beginPath();
+      for (let v = 0; v < rightPts.length; v++) {
+        const vx = rightPts[v].x - spine[v].nx * 2.2;
+        const vy = rightPts[v].y - spine[v].ny * 2.2;
+        if (v === 0) c2d.moveTo(vx, vy);
+        else c2d.lineTo(vx, vy);
+      }
+      c2d.strokeStyle = morph.shadowEdge;
+      c2d.lineWidth = 11;
+      c2d.lineCap = "round";
+      c2d.lineJoin = "round";
+      c2d.stroke();
 
-      // Flickering tongue occasionally
-      const tongueCycle = Math.sin(time * 1.8);
-      if (tongueCycle > 0.92) {
-        const ext = 8 + Math.sin(time * 28) * 5;
-        ctx.strokeStyle = "#8C2D2D";
-        ctx.lineWidth = 1.4;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(12, 0);
-        ctx.lineTo(12 + ext, 0);
-        ctx.lineTo(12 + ext + 4, -3);
-        ctx.moveTo(12 + ext, 0);
-        ctx.lineTo(12 + ext + 4, 3);
-        ctx.stroke();
+      // Belly rim
+      c2d.beginPath();
+      for (let b = 0; b < rightPts.length; b++) {
+        const bx = rightPts[b].x + spine[b].nx * 0.6;
+        const by = rightPts[b].y + spine[b].ny * 0.6;
+        if (b === 0) c2d.moveTo(bx, by);
+        else c2d.lineTo(bx, by);
+      }
+      c2d.strokeStyle = morph.belly;
+      c2d.globalAlpha = 0.55;
+      c2d.lineWidth = 3.2;
+      c2d.lineCap = "round";
+      c2d.stroke();
+      c2d.globalAlpha = 1;
+
+      // Dorsal sheen
+      c2d.beginPath();
+      for (let s = 4; s < spine.length - 3; s++) {
+        const hx = spine[s].x + spine[s].nx * spine[s].r * 0.28;
+        const hy = spine[s].y + spine[s].ny * spine[s].r * 0.28 - 1.8;
+        if (s === 4) c2d.moveTo(hx, hy);
+        else c2d.lineTo(hx, hy);
+      }
+      c2d.strokeStyle = morph.highlight;
+      c2d.lineWidth = 6;
+      c2d.lineCap = "round";
+      c2d.lineJoin = "round";
+      c2d.stroke();
+
+      c2d.restore();
+
+      // Head
+      const head = spine[spine.length - 1];
+      const headSway = Math.sin(timeSec * 2.2) * 0.03;
+      c2d.save();
+      c2d.translate(head.x, head.y);
+      c2d.rotate(head.ang + headSway);
+      c2d.scale(0.86 * scale, 0.86 * scale);
+
+      // Tongue
+      const flickCycle = timeSec % 3.1;
+      let ext = 0;
+      if (flickCycle < 0.12) ext = flickCycle / 0.12;
+      else if (flickCycle < 0.36) ext = 1;
+      else if (flickCycle < 0.48) ext = 1 - (flickCycle - 0.36) / 0.12;
+      if (ext > 0.02) {
+        const quiver = Math.sin(timeSec * 52) * 1.6 * ext;
+        const tipX = 25 + 16 * ext;
+
+        c2d.strokeStyle = "rgba(23, 28, 35, 0.14)";
+        c2d.lineWidth = 2.0;
+        c2d.lineCap = "round";
+        c2d.beginPath();
+        c2d.moveTo(23, 4);
+        c2d.quadraticCurveTo(28, 4 + quiver * 0.5, tipX, 4 + quiver);
+        c2d.stroke();
+
+        c2d.strokeStyle = "#B04D58";
+        c2d.lineWidth = 1.6;
+        c2d.beginPath();
+        c2d.moveTo(23, 0);
+        c2d.quadraticCurveTo(28, quiver * 0.5, tipX, quiver);
+        c2d.lineTo(tipX + 5 * ext, quiver - 4 * ext);
+        c2d.moveTo(tipX, quiver);
+        c2d.lineTo(tipX + 5 * ext, quiver + 4 * ext);
+        c2d.stroke();
       }
 
-      // Classic rounded Ball Python head shape
-      const headGrad = ctx.createRadialGradient(2, -2, 2, 0, 0, 14);
-      headGrad.addColorStop(0, "#4A3524");
-      headGrad.addColorStop(0.6, "#2E2016");
-      headGrad.addColorStop(1, "#1B130D");
-      ctx.fillStyle = headGrad;
-      ctx.beginPath();
-      ctx.moveTo(-10, -8);
-      ctx.quadraticCurveTo(4, -10.5, 13.5, -3.8);
-      ctx.quadraticCurveTo(16, 0, 13.5, 3.8);
-      ctx.quadraticCurveTo(4, 10.5, -10, 8);
-      ctx.quadraticCurveTo(-13, 0, -10, -8);
-      ctx.closePath();
-      ctx.fill();
+      // Head shape
+      c2d.save();
+      c2d.shadowColor = "rgba(23, 28, 35, 0.25)";
+      c2d.shadowBlur = 14;
+      c2d.shadowOffsetY = 7;
+      c2d.fillStyle = morph.headBase;
+      c2d.beginPath();
+      c2d.moveTo(-8, -11.5);
+      c2d.bezierCurveTo(3, -18, 17, -12.5, 25.5, -6);
+      c2d.quadraticCurveTo(29.8, 0, 25.5, 6);
+      c2d.bezierCurveTo(17, 12.5, 3, 18, -8, 11.5);
+      c2d.quadraticCurveTo(-14.5, 0, -8, -11.5);
+      c2d.closePath();
+      c2d.fill();
+      c2d.restore();
 
-      // Golden eye-stripes (signature Ball Python marking)
-      ctx.strokeStyle = "#C89B5B";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-6, -7.2);
-      ctx.quadraticCurveTo(3, -7.8, 10, -3.2);
-      ctx.moveTo(-6, 7.2);
-      ctx.quadraticCurveTo(3, 7.8, 10, 3.2);
-      ctx.stroke();
+      c2d.fillStyle = morph.headWarm;
+      c2d.beginPath();
+      c2d.ellipse(9, 0, 13, 7.5, 0, 0, Math.PI * 2);
+      c2d.fill();
 
-      // Glossy dark eyes
-      for (const side of [-1, 1]) {
-        ctx.fillStyle = "#120D0A";
-        ctx.beginPath();
-        ctx.ellipse(4.5, side * 5.6, 2.3, 1.8, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "rgba(255,255,255,0.65)";
-        ctx.beginPath();
-        ctx.arc(5.1, side * 5.3, 0.7, 0, Math.PI * 2);
-        ctx.fill();
+      c2d.fillStyle = morph.eyeStripe;
+      c2d.beginPath();
+      c2d.ellipse(8.5, -8.5, 11.8, 2.9, 0.18, 0, Math.PI * 2);
+      c2d.fill();
+      c2d.beginPath();
+      c2d.ellipse(8.5, 8.5, 11.8, 2.9, -0.18, 0, Math.PI * 2);
+      c2d.fill();
+
+      c2d.fillStyle = morph.base;
+      c2d.beginPath();
+      c2d.moveTo(-6.5, -3.6);
+      c2d.quadraticCurveTo(4, -5.2, 12.5, -2.1);
+      c2d.quadraticCurveTo(15, 0, 12.5, 2.1);
+      c2d.quadraticCurveTo(4, 5.2, -6.5, 3.6);
+      c2d.quadraticCurveTo(-10, 0, -6.5, -3.6);
+      c2d.fill();
+
+      c2d.fillStyle = morph.snout;
+      c2d.beginPath();
+      c2d.ellipse(21.5, 0, 4.4, 3.5, 0, 0, Math.PI * 2);
+      c2d.fill();
+
+      c2d.fillStyle = morph.highlight;
+      c2d.beginPath();
+      c2d.ellipse(8, -2.8, 9.5, 2.1, 0, 0, Math.PI * 2);
+      c2d.fill();
+
+      c2d.fillStyle = "#141210";
+      c2d.beginPath();
+      c2d.arc(11.8, -7.8, 3.1, 0, Math.PI * 2);
+      c2d.fill();
+      c2d.beginPath();
+      c2d.arc(11.8, 7.8, 3.1, 0, Math.PI * 2);
+      c2d.fill();
+
+      c2d.fillStyle = "rgba(255, 255, 255, 0.9)";
+      c2d.beginPath();
+      c2d.arc(12.7, -8.4, 1.1, 0, Math.PI * 2);
+      c2d.fill();
+      c2d.beginPath();
+      c2d.arc(12.7, 7.2, 1.1, 0, Math.PI * 2);
+      c2d.fill();
+
+      c2d.fillStyle = "rgba(130, 82, 74, 0.65)";
+      c2d.beginPath();
+      c2d.arc(21.5, -4.9, 0.85, 0, Math.PI * 2);
+      c2d.fill();
+      c2d.beginPath();
+      c2d.arc(21.5, 4.9, 0.85, 0, Math.PI * 2);
+      c2d.fill();
+      c2d.beginPath();
+      c2d.arc(24.5, -3.3, 0.8, 0, Math.PI * 2);
+      c2d.fill();
+      c2d.beginPath();
+      c2d.arc(24.5, 3.3, 0.8, 0, Math.PI * 2);
+      c2d.fill();
+
+      c2d.restore();
+    }
+
+    const cycleMs = 14800;
+    const initialOffsetMs = 6800;
+    let rafId = 0;
+
+    function loop(now: number) {
+      c2d.clearRect(0, 0, w, h);
+      const total = now + initialOffsetMs;
+      const idx = Math.floor(total / cycleMs) % routes.length;
+      const localT = (total % cycleMs) / cycleMs;
+      const progress = localT * 1.62;
+      // Desktop lebih kecil dari original, mobile lebih kecil lagi
+      const scale = w < 640 ? 0.55 : 0.78;
+      if (progress <= 1.60) {
+        drawBananaPython(progress, routes[idx], total, scale);
       }
+      rafId = requestAnimationFrame(loop);
+    }
 
-      ctx.restore();
-
-      rafId = requestAnimationFrame(drawFrame);
-    };
-
-    rafId = requestAnimationFrame(drawFrame);
+    rafId = requestAnimationFrame(loop);
 
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
-      window.removeEventListener("pointermove", onPointerMove);
     };
   }, [enabled]);
 
@@ -273,7 +410,7 @@ export function AmbientSnake() {
       {enabled && (
         <canvas
           ref={canvasRef}
-          className="pointer-events-none fixed inset-0 z-20"
+          className="pointer-events-none fixed inset-0 z-20 w-full h-full"
           aria-hidden="true"
         />
       )}

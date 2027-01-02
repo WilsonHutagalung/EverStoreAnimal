@@ -14,11 +14,13 @@ export function ReviewsSection({
   snakeId,
   productLabel,
   title = "Ulasan Pembeli",
+  isLoggedIn = false,
 }: {
   reviews: Review[];
   snakeId?: string;
   productLabel?: string;
   title?: string;
+  isLoggedIn?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(submitReviewAction, initialState);
   const [rating, setRating] = useState(5);
@@ -61,14 +63,25 @@ export function ReviewsSection({
 
         <button
           type="button"
-          onClick={() => setShowForm((v) => !v)}
-          className="inline-flex shrink-0 items-center justify-center rounded-full border border-moss/35 bg-paper px-4 py-2 text-xs font-semibold text-moss hover:bg-moss hover:text-cream transition-colors"
+          onClick={() => {
+            if (!isLoggedIn) {
+              window.location.href = "/login?next=" + window.location.pathname;
+              return;
+            }
+            setShowForm((v) => !v);
+          }}
+          className={`inline-flex shrink-0 items-center justify-center rounded-full border border-moss/35 bg-paper px-4 py-2 text-xs font-semibold transition-colors ${
+            isLoggedIn
+              ? "text-moss hover:bg-moss hover:text-cream cursor-pointer"
+              : "text-ink-soft border-ink/20 cursor-not-allowed opacity-60"
+          }`}
+          disabled={!isLoggedIn}
         >
-          {showForm ? "Tutup Form Ulasan" : "Tulis Ulasan"}
+          {isLoggedIn ? (showForm ? "Tutup Form Ulasan" : "Tulis Ulasan") : "Login untuk Ulasan"}
         </button>
       </div>
 
-      {showForm && (
+      {showForm && isLoggedIn && (
         <form
           action={formAction}
           className="rounded-2xl border border-ink/12 bg-paper p-5 sm:p-6 space-y-4"

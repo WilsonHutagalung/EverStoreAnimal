@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { OrderStatusBadge } from "@/components/status-badge";
 import { UploadProofForm } from "@/components/upload-proof-form";
+import { BuyerNotification } from "@/components/buyer-notification";
 import { getCurrentUserProfile, listOrdersForBuyer, listPaymentMethods } from "@/lib/data/repository";
 import { siteConfig } from "@/lib/site-config";
 import {
@@ -135,6 +136,7 @@ async function AccountContent() {
                   key={order.id}
                   className="rounded-2xl border border-ink/15 bg-paper p-5 sm:p-6 space-y-4"
                 >
+                  <BuyerNotification orderId={order.id} />
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-dashed border-ink/15 pb-4">
                     <div>
                       <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-soft">

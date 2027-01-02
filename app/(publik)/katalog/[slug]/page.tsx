@@ -108,6 +108,7 @@ async function DetailContent({ params }: { params: Promise<{ slug: string }> }) 
         reviews={displayReviews}
         snakeId={snake.id}
         productLabel={`${snake.morph} (${snake.collection_no})`}
+        isLoggedIn={!!user}
       />
 
       {/* Spesimen lainnya */}
