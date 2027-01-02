@@ -77,7 +77,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-ink/10 pt-6 text-xs text-ink-soft">
-          <p>© 2024–2027 {siteConfig.name}</p>
+          <p>© 2027 {siteConfig.name}</p>
         </div>
       </div>
     </footer>

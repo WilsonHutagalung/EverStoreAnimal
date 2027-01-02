@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, Eye, EyeOff } from "lucide-react";
 import {
   loginAction,
   registerAction,
@@ -9,6 +9,41 @@ import {
 } from "@/lib/actions/auth";
 
 const emptyState: AuthActionState = {};
+
+function PasswordInput({
+  name,
+  placeholder,
+  autoComplete,
+  minLength,
+}: {
+  name: string;
+  placeholder: string;
+  autoComplete: string;
+  minLength?: number;
+}) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <input
+        type={show ? "text" : "password"}
+        name={name}
+        required
+        minLength={minLength}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        className="w-full rounded-xl border border-ink/15 bg-cream px-4 py-3 pr-11 text-sm text-ink focus:border-moss focus:outline-none"
+      />
+      <button
+        type="button"
+        onClick={() => setShow((v) => !v)}
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-soft hover:text-moss transition-colors"
+        aria-label={show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+      >
+        {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      </button>
+    </div>
+  );
+}
 
 export function LoginForm({
   nextPath,
@@ -36,9 +71,7 @@ export function LoginForm({
             aria-selected={tab === "login"}
             onClick={() => setTab("login")}
             className={`rounded-lg py-2.5 text-sm font-semibold transition-colors ${
-              tab === "login"
-                ? "bg-moss text-cream"
-                : "text-ink-muted hover:text-ink"
+              tab === "login" ? "bg-moss text-cream" : "text-ink-muted hover:text-ink"
             }`}
           >
             Login
@@ -49,9 +82,7 @@ export function LoginForm({
             aria-selected={tab === "register"}
             onClick={() => setTab("register")}
             className={`rounded-lg py-2.5 text-sm font-semibold transition-colors ${
-              tab === "register"
-                ? "bg-moss text-cream"
-                : "text-ink-muted hover:text-ink"
+              tab === "register" ? "bg-moss text-cream" : "text-ink-muted hover:text-ink"
             }`}
           >
             Daftar Akun
@@ -87,14 +118,11 @@ export function LoginForm({
               <span className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-soft">
                 Kata Sandi
               </span>
-              <input
-                type="password"
+              <PasswordInput
                 name="password"
-                required
-                minLength={6}
                 placeholder="Minimal 6 karakter"
                 autoComplete="current-password"
-                className="w-full rounded-xl border border-ink/15 bg-cream px-4 py-3 text-sm text-ink focus:border-moss focus:outline-none"
+                minLength={6}
               />
             </label>
 
@@ -171,14 +199,11 @@ export function LoginForm({
               <span className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-soft">
                 Kata Sandi
               </span>
-              <input
-                type="password"
+              <PasswordInput
                 name="password"
-                required
-                minLength={8}
                 placeholder="Min. 8 karakter, huruf besar & angka"
                 autoComplete="new-password"
-                className="w-full rounded-xl border border-ink/15 bg-cream px-4 py-3 text-sm text-ink focus:border-moss focus:outline-none"
+                minLength={8}
               />
             </label>
 
@@ -198,7 +223,6 @@ export function LoginForm({
           </form>
         )}
       </div>
-
     </div>
   );
 }

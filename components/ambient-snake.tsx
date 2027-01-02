@@ -11,18 +11,15 @@ interface Segment {
 const SEGMENT_COUNT = 70;
 const SEGMENT_SPACING = 6.2;
 
-function getSegmentRadius(index: number): number {
+function getSegmentRadius(index: number, scale: number): number {
   const t = index / (SEGMENT_COUNT - 1);
   if (t < 0.08) {
-    // Neck tapers slightly behind the head
-    return 7.5 + (t / 0.08) * 3.5;
+    return (7.5 + (t / 0.08) * 3.5) * scale;
   }
   if (t < 0.45) {
-    // Muscular mid-body
-    return 11 + Math.sin(((t - 0.08) / 0.37) * Math.PI * 0.5) * 2.5;
+    return (11 + Math.sin(((t - 0.08) / 0.37) * Math.PI * 0.5) * 2.5) * scale;
   }
-  // Smooth taper to tail tip
-  return Math.max(4.0, 13.5 * Math.pow(1 - (t - 0.45) / 0.55, 0.85));
+  return Math.max(2.5, 13.5 * Math.pow(1 - (t - 0.45) / 0.55, 0.85) * scale);
 }
 
 export function AmbientSnake() {
@@ -136,13 +133,16 @@ export function AmbientSnake() {
 
       ctx.clearRect(0, 0, width, height);
 
+      // Scale lebih kecil di mobile
+      const scale = width < 640 ? 0.55 : 1;
+
       // Subtle grounded drop shadow
       ctx.save();
       ctx.globalAlpha = 0.16;
       ctx.fillStyle = "#18201B";
       for (let i = SEGMENT_COUNT - 1; i >= 0; i--) {
         const s = segments[i];
-        const r = getSegmentRadius(i);
+        const r = getSegmentRadius(i, scale);
         ctx.beginPath();
         ctx.ellipse(s.x + 2, s.y + 6, r * 1.05, r * 0.82, s.angle, 0, Math.PI * 2);
         ctx.fill();
@@ -152,7 +152,7 @@ export function AmbientSnake() {
       // Body segments drawn tail -> head for natural scale overlap
       for (let i = SEGMENT_COUNT - 1; i >= 1; i--) {
         const s = segments[i];
-        const r = getSegmentRadius(i);
+        const r = getSegmentRadius(i, scale);
 
         // Ball Python base coloration: deep espresso-brown dorsal, warm amber-gold sides
         const patternWave = Math.sin(i * 0.62);
@@ -199,6 +199,7 @@ export function AmbientSnake() {
       ctx.save();
       ctx.translate(head.x, head.y);
       ctx.rotate(head.angle);
+      ctx.scale(scale, scale);
 
       // Flickering tongue occasionally
       const tongueCycle = Math.sin(time * 1.8);
