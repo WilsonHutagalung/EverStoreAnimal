@@ -11,7 +11,6 @@ import { logoutAction } from "@/lib/actions/auth";
 
 interface SiteHeaderClientProps {
   user: Profile | null;
-  demoMode: boolean;
 }
 
 const navLinks = [

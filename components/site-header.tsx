@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getCurrentUserProfile } from "@/lib/data/repository";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { BrandMark } from "./brand-mark";
 import { SiteHeaderClient } from "./site-header-client";
 
 async function SiteHeaderLoader() {
   const user = await getCurrentUserProfile();
-  return <SiteHeaderClient user={user} demoMode={!isSupabaseConfigured()} />;
+  return <SiteHeaderClient user={user} />;
 }
 
 function SiteHeaderFallback() {
