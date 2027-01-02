@@ -5,11 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { hash, verify } from "argon2";
 import { signAccessToken, signRefreshToken, verifyToken } from "@/lib/auth/jwt";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { getDemoState } from "@/lib/data/demo-store";
-import { DEMO_ADMIN_ID, DEMO_BUYER_ID } from "@/lib/data/seed";
-import { DEMO_SESSION_COOKIE, AUTH_SESSION_COOKIE, REFRESH_TOKEN_COOKIE } from "@/lib/data/repository";
-
+import { AUTH_SESSION_COOKIE, REFRESH_TOKEN_COOKIE } from "@/lib/data/repository";
 
 export interface AuthActionState {
   error?: string;
@@ -60,7 +56,6 @@ async function setAuthCookies(profile: { id: string; email: string; role: string
     role: profile.role,
   });
 
-  // Access token: 15 menit
   cookieStore.set(AUTH_SESSION_COOKIE, accessToken, {
     httpOnly: true,
     sameSite: "lax",
@@ -68,7 +63,6 @@ async function setAuthCookies(profile: { id: string; email: string; role: string
     maxAge: 60 * 15,
   });
 
-  // Refresh token: 7 hari
   cookieStore.set(REFRESH_TOKEN_COOKIE, refreshToken, {
     httpOnly: true,
     sameSite: "lax",
@@ -116,45 +110,9 @@ export async function loginAction(
   }
 
   const nextPath = sanitizeNextPath(parsed.data.next);
-
-  if (!isSupabaseConfigured()) {
-    const state = getDemoState();
-    const matched = state.profiles.find(
-      (p) => p.email.toLowerCase() === parsed.data.email.toLowerCase(),
-    );
-    const cookieStore = await cookies();
-
-    if (matched) {
-      cookieStore.set(DEMO_SESSION_COOKIE, matched.id, {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 60 * 24 * 7,
-      });
-      redirect(matched.role === "admin" && !parsed.data.next ? "/admin" : nextPath);
-    }
-
-    const newId = crypto.randomUUID();
-    state.profiles.push({
-      id: newId,
-      email: parsed.data.email.toLowerCase(),
-      full_name: parsed.data.email.split("@")[0] || "Pembeli Demo",
-      phone: "",
-      role: "buyer",
-      created_at: new Date().toISOString(),
-    });
-    cookieStore.set(DEMO_SESSION_COOKIE, newId, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
-    redirect(nextPath);
-  }
-
   const client = await getServiceClient();
 
-  // Rate limiting: cek login gagal dalam 15 menit terakhir
+  // Rate limiting
   const fifteenMinsAgo = new Date(Date.now() - 15 * 60 * 1000).toISOString();
   const { count } = await client
     .from("login_attempts")
@@ -184,10 +142,8 @@ export async function loginAction(
     return { error: "Email atau kata sandi tidak sesuai." };
   }
 
-  // Catat login berhasil
   try { await client.from("login_attempts").insert({ email: parsed.data.email.toLowerCase(), success: true }); } catch { /* ignore */ }
 
-  // Set JWT cookies
   await setAuthCookies({
     id: profile.id,
     email: profile.email,
@@ -214,33 +170,6 @@ export async function registerAction(
 
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Periksa kembali data pendaftaran." };
-  }
-
-  if (!isSupabaseConfigured()) {
-    const state = getDemoState();
-    const existing = state.profiles.find(
-      (p) => p.email.toLowerCase() === parsed.data.email.toLowerCase(),
-    );
-    if (existing) {
-      return { error: "Email sudah terdaftar. Silakan masuk." };
-    }
-    const newId = crypto.randomUUID();
-    state.profiles.push({
-      id: newId,
-      email: parsed.data.email.toLowerCase(),
-      full_name: parsed.data.fullName.trim(),
-      phone: parsed.data.phone.trim(),
-      role: "buyer",
-      created_at: new Date().toISOString(),
-    });
-    const cookieStore = await cookies();
-    cookieStore.set(DEMO_SESSION_COOKIE, newId, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
-    redirect("/akun");
   }
 
   const client = await getServiceClient();
@@ -273,37 +202,14 @@ export async function registerAction(
     return { error: `Gagal membuat akun: ${insertError.message}` };
   }
 
-  // Setelah registrasi berhasil, arahkan ke halaman login dengan pesan sukses
   return {
     success: "Akun berhasil dibuat! Silakan login dengan email dan kata sandi Anda.",
   };
-}
-
-export async function demoLoginAction(role: "buyer" | "admin", nextPath?: string) {
-  if (isSupabaseConfigured()) {
-    redirect("/login");
-  }
-  const cookieStore = await cookies();
-  cookieStore.set(
-    DEMO_SESSION_COOKIE,
-    role === "admin" ? DEMO_ADMIN_ID : DEMO_BUYER_ID,
-    {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    },
-  );
-  if (nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")) {
-    redirect(nextPath);
-  }
-  redirect(role === "admin" ? "/admin" : "/akun");
 }
 
 export async function logoutAction() {
   const cookieStore = await cookies();
   cookieStore.delete(AUTH_SESSION_COOKIE);
   cookieStore.delete(REFRESH_TOKEN_COOKIE);
-  cookieStore.delete(DEMO_SESSION_COOKIE);
   redirect("/");
 }

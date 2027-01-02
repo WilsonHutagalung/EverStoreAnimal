@@ -2,9 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { getDemoState } from "@/lib/data/demo-store";
-import type { Review } from "@/lib/types";
+import { getCurrentUserProfile } from "@/lib/data/repository";
 
 async function getServiceClient() {
   const { createClient } = await import("@supabase/supabase-js");
@@ -49,28 +47,6 @@ export async function submitReviewAction(
       ok: false,
       error: parsed.error.issues[0]?.message ?? "Periksa kembali ulasan Anda.",
     };
-  }
-
-  if (!isSupabaseConfigured()) {
-    const state = getDemoState();
-    const newReview: Review = {
-      id: crypto.randomUUID(),
-      snake_id: parsed.data.snakeId || null,
-      product_label: parsed.data.productLabel.trim() || "EverStoreAnimal",
-      reviewer_name: parsed.data.reviewerName.trim(),
-      rating: parsed.data.rating,
-      comment: parsed.data.comment.trim(),
-      image_url: parsed.data.imageDataUrl?.trim() || null,
-      created_at: new Date().toISOString(),
-    };
-    state.reviews.unshift(newReview);
-    revalidatePath("/");
-    revalidatePath("/katalog");
-    if (parsed.data.snakeId) {
-      const snake = state.snakes.find((s) => s.id === parsed.data.snakeId);
-      if (snake) revalidatePath(`/katalog/${snake.slug}`);
-    }
-    return { ok: true, message: "Terima kasih! Ulasan Anda berhasil ditambahkan." };
   }
 
   const supabase = await getServiceClient();

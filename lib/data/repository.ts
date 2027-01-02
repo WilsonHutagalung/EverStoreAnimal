@@ -1,10 +1,6 @@
-import { io } from "next/cache";
 import { cookies } from "next/headers";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { getDemoState, hydrateDemoOrder } from "./demo-store";
 import type { Order, Payment, PaymentMethod, Profile, Review, Snake, SnakeFilterParams, SnakePhoto } from "@/lib/types";
 
-export const DEMO_SESSION_COOKIE = "everstoreanimal_demo_uid";
 export const AUTH_SESSION_COOKIE = "everstoreanimal_uid";
 export const REFRESH_TOKEN_COOKIE = "everstoreanimal_rt";
 
@@ -107,30 +103,18 @@ function mapSupabaseSnake(row: Record<string, unknown>): Snake {
 }
 
 export async function getCurrentUserProfile(): Promise<Profile | null> {
-  if (!isSupabaseConfigured()) {
-    const cookieStore = await cookies();
-    const uid = cookieStore.get(DEMO_SESSION_COOKIE)?.value;
-    if (!uid) return null;
-    await io();
-    const state = getDemoState(true);
-    return state.profiles.find((p) => p.id === uid) ?? null;
-  }
-
   const cookieStore = await cookies();
   const accessToken = cookieStore.get(AUTH_SESSION_COOKIE)?.value;
   if (!accessToken) return null;
 
-  // Verifikasi JWT
   const { verifyToken } = await import("@/lib/auth/jwt");
   const payload = await verifyToken(accessToken);
 
-  // Kalau access token expired, coba refresh
   if (!payload) {
     const { refreshAccessToken } = await import("@/lib/actions/auth");
     const refreshed = await refreshAccessToken();
     if (!refreshed) return null;
 
-    // Baca access token baru
     const newCookieStore = await cookies();
     const newAccessToken = newCookieStore.get(AUTH_SESSION_COOKIE)?.value;
     if (!newAccessToken) return null;
@@ -138,17 +122,17 @@ export async function getCurrentUserProfile(): Promise<Profile | null> {
     const newPayload = await verifyToken(newAccessToken);
     if (!newPayload) return null;
 
-    return {
-      id: newPayload.sub,
-      email: newPayload.email,
-      full_name: "",
-      phone: "",
-      role: newPayload.role as "buyer" | "admin",
-      created_at: "",
-    };
+    const client = await getServiceClient();
+    const { data: profile } = await client
+      .from("profiles")
+      .select("id, email, full_name, phone, role, created_at")
+      .eq("id", newPayload.sub)
+      .maybeSingle();
+
+    if (!profile) return null;
+    return profile as Profile;
   }
 
-  // Ambil data profil lengkap dari database
   const client = await getServiceClient();
   const { data: profile } = await client
     .from("profiles")
@@ -161,12 +145,6 @@ export async function getCurrentUserProfile(): Promise<Profile | null> {
 }
 
 export async function listSnakes(params: SnakeFilterParams = {}): Promise<Snake[]> {
-  if (!isSupabaseConfigured()) {
-    await io();
-    const state = getDemoState();
-    return filterAndSortSnakes(state.snakes, params);
-  }
-
   const client = await getServiceClient();
   await client.rpc("release_expired_locks").then(() => undefined, () => undefined);
 
@@ -182,16 +160,6 @@ export async function listSnakes(params: SnakeFilterParams = {}): Promise<Snake[
 }
 
 export async function getSnakeBySlug(slug: string): Promise<Snake | null> {
-  if (!isSupabaseConfigured()) {
-    await io();
-    const state = getDemoState();
-    return (
-      state.snakes.find(
-        (s) => s.slug === slug || s.id === slug || s.collection_no.toLowerCase() === slug.toLowerCase(),
-      ) ?? null
-    );
-  }
-
   const client = await getServiceClient();
   await client.rpc("release_expired_locks").then(() => undefined, () => undefined);
 
@@ -234,15 +202,6 @@ async function attachSignedProofUrl(
 }
 
 export async function listOrdersForBuyer(buyerId: string): Promise<Order[]> {
-  if (!isSupabaseConfigured()) {
-    await io();
-    const state = getDemoState();
-    return state.orders
-      .filter((o) => o.buyer_id === buyerId)
-      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-      .map((o) => hydrateDemoOrder(state, o));
-  }
-
   const client = await getServiceClient();
   await client.rpc("release_expired_locks").then(() => undefined, () => undefined);
 
@@ -284,14 +243,6 @@ export async function listOrdersForBuyer(buyerId: string): Promise<Order[]> {
 }
 
 export async function listAllOrdersAdmin(): Promise<Order[]> {
-  if (!isSupabaseConfigured()) {
-    await io();
-    const state = getDemoState();
-    return [...state.orders]
-      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-      .map((o) => hydrateDemoOrder(state, o));
-  }
-
   const client = await getServiceClient();
   await client.rpc("release_expired_locks").then(() => undefined, () => undefined);
 
@@ -346,24 +297,13 @@ export async function getCatalogSummary() {
 }
 
 export async function listPaymentMethods(onlyActive = false): Promise<PaymentMethod[]> {
-  if (!isSupabaseConfigured()) {
-    await io();
-    const state = getDemoState(true);
-    const list = onlyActive
-      ? state.paymentMethods.filter((m) => m.is_active)
-      : state.paymentMethods;
-    return [...list];
-  }
-
   const client = await getServiceClient();
   const query = client
     .from("payment_methods")
     .select("*")
     .order("created_at", { ascending: true });
 
-  if (onlyActive) {
-    query.eq("is_active", true);
-  }
+  if (onlyActive) query.eq("is_active", true);
 
   const { data, error } = await query;
   if (error || !data) return [];
@@ -371,17 +311,6 @@ export async function listPaymentMethods(onlyActive = false): Promise<PaymentMet
 }
 
 export async function listReviews(snakeId?: string): Promise<Review[]> {
-  if (!isSupabaseConfigured()) {
-    await io();
-    const state = getDemoState();
-    const list = snakeId
-      ? state.reviews.filter((r) => r.snake_id === snakeId)
-      : state.reviews;
-    return [...list].sort(
-      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
-    );
-  }
-
   const client = await getServiceClient();
 
   const query = client
@@ -389,9 +318,7 @@ export async function listReviews(snakeId?: string): Promise<Review[]> {
     .select("*")
     .order("created_at", { ascending: false });
 
-  if (snakeId) {
-    query.eq("snake_id", snakeId);
-  }
+  if (snakeId) query.eq("snake_id", snakeId);
 
   const { data, error } = await query;
   if (error || !data) return [];

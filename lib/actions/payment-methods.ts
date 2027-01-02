@@ -2,8 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { getDemoState } from "@/lib/data/demo-store";
 import { getCurrentUserProfile } from "@/lib/data/repository";
 
 async function getServiceClient() {
@@ -49,33 +47,6 @@ export async function upsertPaymentMethodAction(
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Data tidak lengkap." };
   }
 
-  if (!isSupabaseConfigured()) {
-    const state = getDemoState(true);
-    if (parsed.data.id) {
-      const target = state.paymentMethods.find((m) => m.id === parsed.data.id);
-      if (!target) return { ok: false, error: "Metode pembayaran tidak ditemukan." };
-      target.name = parsed.data.name.trim();
-      target.account_number = parsed.data.account_number.trim();
-      target.account_name = parsed.data.account_name.trim();
-      target.is_active = Boolean(parsed.data.is_active);
-      revalidatePath("/admin");
-      revalidatePath("/akun");
-      return { ok: true, message: `${target.name} berhasil diperbarui.` };
-    }
-
-    state.paymentMethods.push({
-      id: crypto.randomUUID(),
-      name: parsed.data.name.trim(),
-      account_number: parsed.data.account_number.trim(),
-      account_name: parsed.data.account_name.trim(),
-      is_active: parsed.data.is_active ?? true,
-      created_at: new Date().toISOString(),
-    });
-    revalidatePath("/admin");
-    revalidatePath("/akun");
-    return { ok: true, message: `${parsed.data.name.trim()} berhasil ditambahkan.` };
-  }
-
   const client = await getServiceClient();
   if (parsed.data.id) {
     const { error } = await client
@@ -113,18 +84,6 @@ export async function togglePaymentMethodAction(
     return { ok: false, error: "Akses ditolak. Khusus admin." };
   }
   const id = String(formData.get("id") ?? "");
-  if (!isSupabaseConfigured()) {
-    const state = getDemoState(true);
-    const target = state.paymentMethods.find((m) => m.id === id);
-    if (!target) return { ok: false, error: "Tidak ditemukan." };
-    target.is_active = !target.is_active;
-    revalidatePath("/admin");
-    revalidatePath("/akun");
-    return {
-      ok: true,
-      message: `${target.name} ${target.is_active ? "diaktifkan" : "dinonaktifkan"}.`,
-    };
-  }
   const client = await getServiceClient();
   const { data: existing, error: fetchErr } = await client
     .from("payment_methods")
@@ -155,13 +114,6 @@ export async function deletePaymentMethodAction(
     return { ok: false, error: "Akses ditolak. Khusus admin." };
   }
   const id = String(formData.get("id") ?? "");
-  if (!isSupabaseConfigured()) {
-    const state = getDemoState(true);
-    state.paymentMethods = state.paymentMethods.filter((m) => m.id !== id);
-    revalidatePath("/admin");
-    revalidatePath("/akun");
-    return { ok: true, message: "Metode pembayaran dihapus." };
-  }
   const client = await getServiceClient();
   const { error } = await client.from("payment_methods").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
