@@ -65,7 +65,6 @@ interface AdminDashboardProps {
   orders: Order[];
   paymentMethods: PaymentMethod[];
   adminName?: string;
-  demoMode: boolean;
 }
 
 type AdminTab = "dashboard" | "ular" | "pembayaran" | "pesanan" | "rekening";
