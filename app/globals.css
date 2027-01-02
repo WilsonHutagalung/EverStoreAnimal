@@ -1,24 +1,24 @@
 @import "tailwindcss";
 
 @theme inline {
-  /* Palet Botani Modern: Alabaster, Deep Emerald & Warm Copper */
+  /* Custom Color Palette */
   --color-cream: #f7f6f2;
-  --color-paper: #ffffff;
-  --color-paper-dark: #eae7df;
-  --color-ink: #18201b;
-  --color-ink-muted: #505c54;
-  --color-ink-soft: #7b867e;
-  --color-moss: #1b4332;
-  --color-moss-dark: #122e22;
-  --color-moss-soft: #e6f0ea;
+  --color-paper: #f8f9ff;
+  --color-paper-dark: #f0f1f7;
+  --color-ink: #35364e;
+  --color-ink-muted: #757584;
+  --color-ink-soft: #9a9aaa;
+  --color-moss: #35364e;
+  --color-moss-dark: #2a2b3e;
+  --color-moss-soft: #e8e9f3;
   --color-terracotta: #c86d44;
   --color-terracotta-dark: #a3522e;
   --color-terracotta-soft: #faece5;
 
-  --color-background: var(--color-cream);
-  --color-foreground: var(--color-ink);
-  --color-primary: var(--color-moss);
-  --color-accent: var(--color-terracotta);
+  --color-background: #f8f9ff;
+  --color-foreground: #35364e;
+  --color-primary: #35364e;
+  --color-accent: #7f82ad;
 
   --font-sans: var(--font-poppins), "Poppins", system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-poppins), "Poppins", system-ui, sans-serif;
@@ -26,22 +26,22 @@
 
 @layer base {
   html {
-    background-color: #f7f6f2;
-    color: #18201b;
+    background-color: #f8f9ff;
+    color: #35364e;
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
   }
 
   body {
-    background-color: #f7f6f2;
-    color: #18201b;
+    background-color: #f8f9ff;
+    color: #35364e;
     font-family: var(--font-poppins), "Poppins", system-ui, -apple-system, sans-serif;
     overflow-x: hidden;
   }
 
   ::selection {
-    background-color: #1b4332;
-    color: #f7f6f2;
+    background-color: #35364e;
+    color: #f8f9ff;
   }
 
   button:not(:disabled),
@@ -52,15 +52,15 @@
 
 .specimen-card {
   background-color: #ffffff;
-  border: 1px solid rgba(24, 32, 27, 0.1);
-  box-shadow: 0 2px 10px -4px rgba(24, 32, 27, 0.06);
+  border: 1px solid rgba(53, 54, 78, 0.1);
+  box-shadow: 0 2px 10px -4px rgba(53, 54, 78, 0.06);
   transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
 }
 
 .specimen-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(27, 67, 50, 0.32);
-  box-shadow: 0 14px 30px -16px rgba(24, 32, 27, 0.22);
+  border-color: rgba(53, 54, 78, 0.2);
+  box-shadow: 0 14px 30px -16px rgba(53, 54, 78, 0.15);
 }
 
 .stamp-badge {
@@ -71,7 +71,7 @@
 }
 
 :focus-visible {
-  outline: 2px solid #1b4332;
+  outline: 2px solid #35364e;
   outline-offset: 2px;
 }
 

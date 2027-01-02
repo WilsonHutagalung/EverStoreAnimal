@@ -145,6 +145,16 @@ export function CheckoutForm({
   const [rt, setRt] = useState("");
   const [rw, setRw] = useState("");
   const [postalCode, setPostalCode] = useState("");
+
+  // Redirect ke pembayaran setelah order berhasil
+  useEffect(() => {
+    if (state.ok && state.orderId) {
+      const timer = setTimeout(() => {
+        window.location.href = `/akun?tab=pesanan&orderId=${state.orderId}`;
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [state.ok, state.orderId]);
   const [shippingZone, setShippingZone] = useState<ShippingZone>("jawa");
   const [discountCode, setDiscountCode] = useState("");
   const [discountMsg, setDiscountMsg] = useState<string | null>(null);
