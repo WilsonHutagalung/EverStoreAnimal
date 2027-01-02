@@ -178,8 +178,8 @@ export function LoginForm({
                 type="password"
                 name="password"
                 required
-                minLength={6}
-                placeholder="Minimal 6 karakter"
+                minLength={8}
+                placeholder="Min. 8 karakter, huruf besar & angka"
                 autoComplete="new-password"
                 className="w-full rounded-xl border border-ink/15 bg-cream px-4 py-3 text-sm text-ink focus:border-moss focus:outline-none"
               />
