@@ -17,7 +17,7 @@ async function verifyJWT(token: string) {
   }
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const response = NextResponse.next({ request: { headers: request.headers } });
   const { pathname } = request.nextUrl;
   const isProtected = pathname.startsWith("/akun") || pathname.startsWith("/admin");
