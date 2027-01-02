@@ -1,9 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { AlertCircle, CheckCircle2, ShieldCheck, User } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import {
-  demoLoginAction,
   loginAction,
   registerAction,
   type AuthActionState,
@@ -202,37 +201,6 @@ export function LoginForm({
         )}
       </div>
 
-      {/* Tombol akses cepat */}
-      {demoMode && (
-        <div className="rounded-2xl border border-ink/14 bg-paper p-5 space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-moss">
-            Akses Cepat Akun
-          </p>
-          <p className="text-xs leading-relaxed text-ink-muted">
-            Login langsung untuk mencoba alur pemesanan pembeli atau pengelolaan stok admin:
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-            <form action={demoLoginAction.bind(null, "buyer", nextPath)}>
-              <button
-                type="submit"
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-ink/15 bg-cream px-4 py-2.5 text-xs font-semibold text-ink hover:border-moss hover:text-moss transition-colors"
-              >
-                <User className="h-4 w-4 text-moss" />
-                Login sebagai Pembeli
-              </button>
-            </form>
-            <form action={demoLoginAction.bind(null, "admin", undefined)}>
-              <button
-                type="submit"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-terracotta px-4 py-2.5 text-xs font-semibold text-cream hover:bg-terracotta-dark transition-colors"
-              >
-                <ShieldCheck className="h-4 w-4" />
-                Login sebagai Admin
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
