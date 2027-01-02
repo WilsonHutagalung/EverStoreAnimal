@@ -33,6 +33,8 @@ async function LatestReviewsBlock() {
   return <ReviewsSection reviews={reviews.slice(0, 6)} title="Ulasan Pelanggan" />;
 }
 
+export const dynamic = "force-dynamic";
+
 export default function HomePage() {
   const waHref = buildWhatsAppUrl(
     `Halo ${siteConfig.name}, saya ingin bertanya tentang ketersediaan stok hewan terbaru.`,
