@@ -9,7 +9,6 @@ import {
   listPaymentMethods,
   listSnakes,
 } from "@/lib/data/repository";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const metadata: Metadata = {
   title: "Admin Dashboard",
@@ -55,7 +54,6 @@ async function AdminContent() {
       orders={orders}
       paymentMethods={paymentMethods}
       adminName={user.full_name}
-      demoMode={!isSupabaseConfigured()}
     />
   );
 }
