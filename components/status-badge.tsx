@@ -15,7 +15,7 @@ export function SnakeStatusBadge({
   const style = SNAKE_STATUS_STYLE[status];
   return (
     <span
-      className={`stamp-badge inline-flex items-center gap-0.5 sm:gap-1 rounded-full border px-0.5 sm:px-2 py-0.5 sm:py-1 text-[4px] sm:text-[10px] leading-none ${style.className} ${className}`}
+      className={`stamp-badge inline-flex items-center gap-0.5 sm:gap-1 rounded-full border px-1 sm:px-2 py-0.5 sm:py-1 text-xs sm:text-xs font-semibold leading-none ${style.className} ${className}`}
     >
       <span className={`h-0.5 w-0.5 sm:h-1 sm:w-1 rounded-full ${style.dotClass}`} aria-hidden="true" />
       {style.label}

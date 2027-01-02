@@ -45,7 +45,7 @@ async function DetailContent({ params }: { params: Promise<{ slug: string }> }) 
           <ArrowLeft className="h-4 w-4" />
           Kembali ke Katalog
         </Link>
-        <span className="rounded-md border border-ink/15 bg-paper px-2.5 py-1 text-xs font-semibold tracking-[0.08em] text-ink">
+        <span className="rounded-md border border-ink/15 bg-paper px-4 sm:px-2.5 py-2 sm:py-1 text-base sm:text-xs font-semibold tracking-[0.08em] text-ink">
           Arsip {snake.collection_no}
         </span>
       </div>
@@ -122,7 +122,7 @@ async function DetailContent({ params }: { params: Promise<{ slug: string }> }) 
               Semua stok →
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {related.map((item) => (
               <SpecimenCard key={item.id} snake={item} />
             ))}
